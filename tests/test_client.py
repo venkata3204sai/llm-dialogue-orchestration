@@ -39,7 +39,9 @@ def test_ollama_client_maps_response_and_passes_arguments(monkeypatch):
 
     def fake_chat(**kwargs):
         seen.update(kwargs)
-        return SimpleNamespace(message=SimpleNamespace(content="Final answer: 5"), eval_count=7)
+        return SimpleNamespace(
+            message=SimpleNamespace(content="Final answer: 5"), eval_count=7, load_duration=2_500_000_000
+        )
 
     client = OllamaClient(host="http://unused:1")
     monkeypatch.setattr(client._client, "chat", fake_chat)
@@ -50,9 +52,21 @@ def test_ollama_client_maps_response_and_passes_arguments(monkeypatch):
     assert result.text == "Final answer: 5"
     assert result.eval_count == 7
     assert result.latency_s >= 0
+    assert result.load_s == 2.5
     assert seen == {
         "model": "qwen2.5:3b",
         "messages": MESSAGES,
         "options": config.MODEL_OPTIONS,
         "stream": False,
+        "keep_alive": 0,  # unload after every call: see config.KEEP_ALIVE
     }
+
+
+def test_ollama_client_handles_missing_load_duration(monkeypatch):
+    client = OllamaClient(host="http://unused:1")
+    monkeypatch.setattr(
+        client._client,
+        "chat",
+        lambda **_: SimpleNamespace(message=SimpleNamespace(content=""), eval_count=None, load_duration=None),
+    )
+    assert client.chat("m", MESSAGES, {}).load_s == 0.0
