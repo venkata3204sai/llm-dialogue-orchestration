@@ -5,3 +5,4 @@ llm-conversation.txt
 CLAUDE.md
 docs/upgrade-plan.md
 .claude/
+eval/results/*-limit*

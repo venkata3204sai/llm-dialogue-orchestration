@@ -51,3 +51,21 @@ class OllamaClient:
             eval_count=response.eval_count,
             load_s=(response.load_duration or 0) / 1e9,  # Ollama reports nanoseconds
         )
+
+    def describe(self, model: str) -> dict[str, Any]:
+        """Name, full digest and short ID (as `ollama list` shows it) of an installed model, for results files.
+
+        The digest pins the exact weights: a tag like `llama3.2:3b` can point to new weights after a re-pull.
+        """
+        for m in self._client.list().models:
+            if m.model == model:
+                details = m.details
+                return {
+                    "name": m.model,
+                    "id": m.digest[:12],
+                    "digest": m.digest,
+                    "size_bytes": m.size,
+                    "parameter_size": getattr(details, "parameter_size", None),
+                    "quantization": getattr(details, "quantization_level", None),
+                }
+        raise LookupError(f"model {model!r} is not installed in Ollama (try: ollama pull {model})")

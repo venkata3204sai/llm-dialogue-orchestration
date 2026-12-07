@@ -62,6 +62,24 @@ def test_ollama_client_maps_response_and_passes_arguments(monkeypatch):
     }
 
 
+def test_describe_returns_name_digest_and_short_id(monkeypatch):
+    client = OllamaClient(host="http://unused:1")
+    details = SimpleNamespace(parameter_size="3.2B", quantization_level="Q4_K_M")
+    listing = SimpleNamespace(models=[
+        SimpleNamespace(model="other:1b", digest="f" * 64, size=1, details=details),
+        SimpleNamespace(model="qwen2.5:3b", digest="357c53fb659c" + "0" * 52, size=1_900_000_000, details=details),
+    ])
+    monkeypatch.setattr(client._client, "list", lambda: listing)
+
+    info = client.describe("qwen2.5:3b")
+    assert info == {
+        "name": "qwen2.5:3b", "id": "357c53fb659c", "digest": "357c53fb659c" + "0" * 52,
+        "size_bytes": 1_900_000_000, "parameter_size": "3.2B", "quantization": "Q4_K_M",
+    }
+    with pytest.raises(LookupError):
+        client.describe("missing:7b")
+
+
 def test_ollama_client_handles_missing_load_duration(monkeypatch):
     client = OllamaClient(host="http://unused:1")
     monkeypatch.setattr(

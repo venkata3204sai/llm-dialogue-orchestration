@@ -31,3 +31,21 @@ index, and `answer` is the integer after `####` with commas removed.
 
 **Rules:** prompts are tuned only on `dev.jsonl`. The test set was committed before any model ran on it, and it is run
 once on frozen prompts.
+
+## Running
+```
+conda activate dialogue-orch
+python eval/run_eval.py --set dev                 # parallel (default)
+python eval/run_eval.py --set dev --sequential    # one model after the other
+python eval/run_eval.py --set dev --limit 3       # smoke run (dev only; results not committed)
+python eval/run_eval.py --set test                # once, with prompts and code committed
+python eval/run_eval.py --summarize eval/results/<file>.jsonl   # rebuild a summary
+```
+Output: `results/<date>-<set>[-sequential].jsonl` (a meta line with model digests, prompt version and hash, seed,
+git commit and data checksum, then one line per question with every attempt) and `...-summary.md`.
+Interrupted runs continue from `.partial.jsonl` when the same command is rerun, but only if the configuration
+is unchanged. The test command refuses to run with uncommitted changes, with `--limit`, or a second time
+without `--rerun-reason`.
+
+Latency is model compute excluding model-load time. Models are unloaded after every call because Ollama's prompt
+cache otherwise makes a reply depend on the previous question (see `orchestrator/config.py`).
