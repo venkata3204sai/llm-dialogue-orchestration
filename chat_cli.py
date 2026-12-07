@@ -1,15 +1,17 @@
-from ollama import chat
+"""Interactive discussion/debate chat between two local models (the original prototype, kept as-is)."""
+
 from ollama import Client
 import datetime
 
-client = Client(host='http://localhost:11434')
-models = ["llama3.2", "deepseek-r1"]
+from orchestrator.config import MODEL_A, MODEL_B, OLLAMA_HOST
+
+models = [MODEL_A, MODEL_B]
 log_filename = "llm-conversation.txt"
 
 
-
 def main():
-    with open(log_filename, 'a') as log:
+    client = Client(host=OLLAMA_HOST)
+    with open(log_filename, 'a', encoding='utf-8') as log:
         print("=====Welcome to the LLM Dialogue Orchestration.=====")
         log.write("=====Welcome to the LLM Dialogue Orchestration.=====")
         log.write(f"\nTimestamp Start: {datetime.datetime.now()}")

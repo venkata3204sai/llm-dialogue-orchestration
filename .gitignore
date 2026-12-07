@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+eval/results/*.partial.jsonl
+llm-conversation.txt
+CLAUDE.md
+docs/upgrade-plan.md
+.claude/

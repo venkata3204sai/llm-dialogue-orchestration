@@ -1,6 +1,6 @@
 LLM Dialogue Orchestration (Python)
 
-<p align="left"> <a href="LICENSE"> <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"> </a> <img src="https://img.shields.io/badge/Python-3.14-blue.svg" alt="Python Version"> <img src="https://img.shields.io/badge/LLM-Ollama-orange.svg" alt="Ollama"> <img src="https://img.shields.io/badge/Models-llama3.2%20%7C%20deepseek--r1-green.svg" alt="Models"> <img src="https://img.shields.io/badge/Interface-CLI-lightgrey.svg" alt="CLI"> </p>
+<p align="left"> <a href="LICENSE"> <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"> </a> <img src="https://img.shields.io/badge/Python-3.11-blue.svg" alt="Python Version"> <img src="https://img.shields.io/badge/LLM-Ollama-orange.svg" alt="Ollama"> <img src="https://img.shields.io/badge/Models-llama3.2%20%7C%20qwen2.5-green.svg" alt="Models"> <img src="https://img.shields.io/badge/Interface-CLI-lightgrey.svg" alt="CLI"> </p>
 
 A command-line application that orchestrates structured conversations
 between multiple Large Language Models (LLMs). The system allows a user
@@ -9,7 +9,7 @@ critique, and extend each other's reasoning across several rounds.
 
 The tool supports both **discussion mode** and **debate mode**, enabling
 experimentation with different reasoning styles between models such as
-**llama3.2** and **deepseek-r1** running locally via **Ollama**. All
+**llama3.2:3b** and **qwen2.5:3b** running locally via **Ollama**. All
 responses are streamed in real time and logged automatically for later
 analysis.
 
@@ -20,11 +20,11 @@ analysis.
 -   Status: working (simple CLI prototype).
 -   Language: Python
 -   Framework / API: Ollama Python client
--   Key files: `llm_dialogue_orchestration.py`, `starter_questions.txt`,
+-   Key files: `chat_cli.py`, `orchestrator/`, `starter_questions.txt`,
     `llm-conversation.txt`
 -   Models used:
-    -   `llama3.2`
-    -   `deepseek-r1`
+    -   `llama3.2:3b`
+    -   `qwen2.5:3b`
 -   Outputs:
     -   `llm-conversation.txt` --- full conversation log including
         timestamps and model responses.
@@ -75,8 +75,8 @@ source .venv/bin/activate        # macOS/Linux
 Or using **Anaconda**:
 
 ``` bash
-conda create -n genai-ass1 python=3.14.2
-conda activate genai-ass1
+conda create -n dialogue-orch python=3.11
+conda activate dialogue-orch
 ```
 
 ------------------------------------------------------------------------
@@ -84,7 +84,7 @@ conda activate genai-ass1
 ## 2. Install required Python package
 
 ``` bash
-pip install ollama
+pip install -r requirements.txt
 ```
 
 ------------------------------------------------------------------------
@@ -106,8 +106,8 @@ ollama serve
 ## 4. Download the required models
 
 ``` bash
-ollama pull llama3.2
-ollama pull deepseek-r1
+ollama pull llama3.2:3b
+ollama pull qwen2.5:3b
 ```
 
 These models will then run locally and can be accessed by the
@@ -120,7 +120,7 @@ orchestration script.
 Run the main script:
 
 ``` bash
-python llm_dialogue_orchestration.py
+python chat_cli.py
 ```
 
 The program will ask you to:
@@ -134,7 +134,7 @@ The program will ask you to:
 
 # File Overview
 
--   `llm_dialogue_orchestration.py` --- main orchestration script that
+-   `chat_cli.py` --- interactive chat script that
     manages the dialogue between models.
 -   `starter_questions.txt` --- collection of prompts categorized into
     philosophical, scientific, and policy-related questions.
