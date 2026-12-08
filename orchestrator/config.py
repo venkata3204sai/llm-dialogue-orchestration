@@ -8,7 +8,11 @@ MODEL_B = "qwen2.5:3b"
 # Every solver/eval call uses these, so runs are reproducible.
 TEMPERATURE = 0
 SEED = 42
-MODEL_OPTIONS = {"temperature": TEMPERATURE, "seed": SEED}
+# Reply-length cap. Without it, Llama looped on the first test question for ~20,000 tokens (Ollama keeps
+# generating by discarding old context), so the run could never finish. 2048 is 3x the longest dev reply
+# (681 tokens), so no dev reply is affected. A reply that hits the cap is flagged and scored on what it wrote.
+MAX_TOKENS = 2048
+MODEL_OPTIONS = {"temperature": TEMPERATURE, "seed": SEED, "num_predict": MAX_TOKENS}
 
 # Unload the model after every call. Ollama reuses cached work from the previous prompt (a shared prefix such
 # as the system message), which changes the floating-point path, so the same question can get a different

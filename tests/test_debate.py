@@ -24,7 +24,7 @@ def test_solve_returns_attempt_with_extracted_answer():
     assert (attempt.model, attempt.round, attempt.answer, attempt.extract_method) == (A, 0, "7", "final_line")
     assert attempt.text == "3 + 4 = 7\nFinal answer: 7"
     assert attempt.load_s == 0.0
-    assert client.calls[0].options == {"temperature": 0, "seed": 42}
+    assert client.calls[0].options == {"temperature": 0, "seed": 42, "num_predict": 2048}
     assert Q in client.calls[0].messages[-1]["content"]
 
 

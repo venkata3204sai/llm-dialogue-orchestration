@@ -90,8 +90,8 @@ def test_mcnemar_against_best_single_model(summary):
 
 def test_format_following(summary):
     f = summary["format"]
-    assert f["A"] == {"attempts": 9, "final_line": 9, "last_number": 0, "none": 0}
-    assert f["B"] == {"attempts": 9, "final_line": 7, "last_number": 1, "none": 1}
+    assert f["A"] == {"attempts": 9, "final_line": 9, "last_number": 0, "none": 0, "hit_cap": 0}
+    assert f["B"] == {"attempts": 9, "final_line": 7, "last_number": 1, "none": 1, "hit_cap": 0}
 
 
 def test_latency_excludes_load(summary):
@@ -107,3 +107,13 @@ def test_render_contains_table_and_honest_significance_note(summary):
     assert "not significant" in text
     assert "60.0% (3/5)" in text
     assert text.isascii()  # renders correctly in any Windows console
+
+
+def test_replies_cut_off_by_the_token_cap_are_counted_and_shown():
+    cut = {**att(A, 0, False, method="last_number"), "truncated": True}
+    records = [rec("q1", False, True, 0, "agreement", [cut, att(B, 0, False)])]
+    s = compute_summary(META, records)
+
+    assert s["format"]["A"]["hit_cap"] == 1
+    assert s["format"]["B"]["hit_cap"] == 0  # records written before the cap existed have no flag: counted as 0
+    assert "Hit token cap" in render_summary(META, s)

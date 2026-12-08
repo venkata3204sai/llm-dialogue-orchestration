@@ -18,6 +18,7 @@ class Attempt:
     latency_s: float  # wall-clock, including load_s
     tokens: int | None
     load_s: float  # model loading time inside latency_s (models are unloaded after every call)
+    truncated: bool = False  # cut off by the token cap (config.MAX_TOKENS)
 
 
 def run_attempt(client: LLMClient, model: str, messages: list[dict[str, str]], round_: int) -> Attempt:
@@ -33,6 +34,7 @@ def run_attempt(client: LLMClient, model: str, messages: list[dict[str, str]], r
         latency_s=result.latency_s,
         tokens=result.eval_count,
         load_s=result.load_s,
+        truncated=result.truncated,
     )
 
 

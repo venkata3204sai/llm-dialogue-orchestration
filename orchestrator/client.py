@@ -20,6 +20,7 @@ class ChatResult:
     latency_s: float  # wall-clock seconds measured by us, including any queueing and model loading
     eval_count: int | None  # tokens generated, as reported by the backend
     load_s: float = 0.0  # part of latency_s spent loading the model (backend-reported)
+    truncated: bool = False  # True if the reply was cut off by the token cap (num_predict)
 
 
 class LLMClient(Protocol):
@@ -50,6 +51,7 @@ class OllamaClient:
             latency_s=latency_s,
             eval_count=response.eval_count,
             load_s=(response.load_duration or 0) / 1e9,  # Ollama reports nanoseconds
+            truncated=getattr(response, "done_reason", None) == "length",  # "length" = stopped by num_predict
         )
 
     def describe(self, model: str) -> dict[str, Any]:

@@ -9,8 +9,9 @@ from tests.fakes import FakeClient
 MESSAGES = [{"role": "user", "content": "What is 2+3?"}]
 
 
-def test_model_options_are_deterministic():
-    assert config.MODEL_OPTIONS == {"temperature": 0, "seed": 42}
+def test_model_options_are_deterministic_and_capped():
+    # num_predict caps reply length: on the test set Llama once looped for ~20,000 tokens without it.
+    assert config.MODEL_OPTIONS == {"temperature": 0, "seed": 42, "num_predict": 2048}
 
 
 def test_fake_client_returns_replies_in_order_per_model():
@@ -40,7 +41,8 @@ def test_ollama_client_maps_response_and_passes_arguments(monkeypatch):
     def fake_chat(**kwargs):
         seen.update(kwargs)
         return SimpleNamespace(
-            message=SimpleNamespace(content="Final answer: 5"), eval_count=7, load_duration=2_500_000_000
+            message=SimpleNamespace(content="Final answer: 5"), eval_count=7, load_duration=2_500_000_000,
+            done_reason="stop",
         )
 
     client = OllamaClient(host="http://unused:1")
@@ -53,6 +55,7 @@ def test_ollama_client_maps_response_and_passes_arguments(monkeypatch):
     assert result.eval_count == 7
     assert result.latency_s >= 0
     assert result.load_s == 2.5
+    assert result.truncated is False
     assert seen == {
         "model": "qwen2.5:3b",
         "messages": MESSAGES,
@@ -88,3 +91,23 @@ def test_ollama_client_handles_missing_load_duration(monkeypatch):
         lambda **_: SimpleNamespace(message=SimpleNamespace(content=""), eval_count=None, load_duration=None),
     )
     assert client.chat("m", MESSAGES, {}).load_s == 0.0
+
+
+def test_ollama_client_flags_replies_cut_off_by_the_token_cap(monkeypatch):
+    client = OllamaClient(host="http://unused:1")
+    monkeypatch.setattr(client._client, "chat", lambda **kw: SimpleNamespace(
+        message=SimpleNamespace(content="1 2 3"), eval_count=2048, load_duration=0, done_reason="length"))
+
+    assert client.chat("llama3.2:3b", MESSAGES, config.MODEL_OPTIONS).truncated is True
+
+
+def test_run_attempt_records_truncation():
+    from orchestrator.solve import run_attempt
+
+    class CutOff:
+        def chat(self, model, messages, options):
+            return ChatResult(text="loop loop 7", latency_s=1.0, eval_count=2048, truncated=True)
+
+    attempt = run_attempt(CutOff(), "llama3.2:3b", MESSAGES, round_=0)
+    assert attempt.truncated is True
+    assert attempt.answer == "7"  # still scored on what it wrote; the report counts cut-off replies separately

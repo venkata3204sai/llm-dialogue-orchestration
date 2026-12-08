@@ -88,12 +88,14 @@ def compute_summary(meta: Record, records: list[Record]) -> dict[str, Any]:
 
     fmt = {}
     for role in ROLES:
-        methods = Counter(a["extract_method"] for r in records for a in r["attempts"] if a["model"] == names[role])
+        own = [a for r in records for a in r["attempts"] if a["model"] == names[role]]
+        methods = Counter(a["extract_method"] for a in own)
         fmt[role] = {
             "attempts": sum(methods.values()),
             "final_line": methods["final_line"],
             "last_number": methods["last_number"],
             "none": methods["none"],
+            "hit_cap": sum(bool(a.get("truncated")) for a in own),  # older records have no flag
         }
 
     return {
@@ -207,13 +209,14 @@ def render_summary(meta: Record, s: dict[str, Any]) -> str:
         f"{d['fallback_decided']['correct']} of them correct",
         "",
         "## Format following (all attempts, including debate rounds)",
-        "| Model | Attempts | `Final answer:` line | Last-number fallback | No number |",
-        "|---|---|---|---|---|",
+        "| Model | Attempts | `Final answer:` line | Last-number fallback | No number | Hit token cap |",
+        "|---|---|---|---|---|---|",
     ]
     for role in ROLES:
         f = s["format"][role]
         lines.append(
             f"| {names[role]} | {f['attempts']} | {_pct(f['final_line'], f['attempts'])} | "
-            f"{_pct(f['last_number'], f['attempts'])} | {_pct(f['none'], f['attempts'])} |"
+            f"{_pct(f['last_number'], f['attempts'])} | {_pct(f['none'], f['attempts'])} | "
+            f"{_pct(f['hit_cap'], f['attempts'])} |"
         )
     return "\n".join(lines) + "\n"

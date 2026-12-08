@@ -75,3 +75,11 @@ near the ceiling). Every run used the same models, seed 42, temperature 0 and pa
   following breaking a tie. That is v0. None of these differences is statistically significant at n = 20.
 - Missing `Final answer:` lines are handled by the last-number fallback in `orchestrator/extract.py`; all six v0
   cases were checked by hand and extracted the intended number.
+
+## Test run log
+- **2026-12-08, attempt 1 (aborted, no results):** on the first test question Llama got stuck repeating itself
+  and generated ~20,000 tokens in 49 minutes without finishing, because no reply-length limit was set (Ollama
+  keeps generating by discarding the oldest context). The run was stopped before any question was recorded, so
+  no test answers were seen. Fix: `num_predict` = 2048 in `MODEL_OPTIONS` (`config.MAX_TOKENS`). That is 3x the
+  longest dev reply (681 tokens), so the frozen dev results and prompts are unaffected. Replies that hit the cap are
+  flagged (`truncated`), scored on what they contain, and counted in the summary's "Hit token cap" column.
