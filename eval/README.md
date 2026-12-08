@@ -83,3 +83,8 @@ near the ceiling). Every run used the same models, seed 42, temperature 0 and pa
   no test answers were seen. Fix: `num_predict` = 2048 in `MODEL_OPTIONS` (`config.MAX_TOKENS`). That is 3x the
   longest dev reply (681 tokens), so the frozen dev results and prompts are unaffected. Replies that hit the cap are
   flagged (`truncated`), scored on what they contain, and counted in the summary's "Hit token cap" column.
+- **2026-12-08, attempt 2 (the reported run):** `python eval/run_eval.py --set test` at commit `9640d3c`. The
+  process was stopped three times by the host for low system memory (after 30, 59 and 98 questions) and resumed
+  with the same command each time; the runner checks that the configuration is unchanged before resuming. Models
+  are unloaded after every call, so a resume does not change any reply. Results:
+  `results/2026-12-08-test.jsonl`. Hand audit of extraction: see the main README.
