@@ -21,7 +21,9 @@ MAX_DEBATE_ROUNDS = 2
 
 # Bump whenever a prompt in prompts.py changes; logged in every results file.
 PROMPT_VERSION = "v0"
+# Frozen 2026-12-08 for the test run. v1 and v2 were tried on dev and scored lower (eval/README.md, "Prompt tuning").
 
-# Provisional. Set to the model that is more accurate on the DEV set after the dev run (Feature 6),
-# record why, and never change it after looking at test results.
+# Used when the models still disagree after the last debate round. Fixed from DEV results only and never to be
+# changed after looking at test results: with the frozen v0 prompts Llama scored 20/20 alone and Qwen 18/20
+# (eval/results/2026-12-08-dev.jsonl; the sequential run and the v2 run, whose round 0 is identical, agree).
 FALLBACK_MODEL = MODEL_A

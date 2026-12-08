@@ -49,3 +49,29 @@ without `--rerun-reason`.
 
 Latency is model compute excluding model-load time. Models are unloaded after every call because Ollama's prompt
 cache otherwise makes a reply depend on the previous question (see `orchestrator/config.py`).
+
+## Prompt tuning (dev set only, before the test run)
+All numbers are from the 20 dev questions (GSM8K train split, so these models may have seen them, and accuracy is
+near the ceiling). Every run used the same models, seed 42, temperature 0 and parallel mode.
+
+| Version | Results file | System | Llama alone | Qwen alone | `Final answer:` line (Llama / Qwen) | Debates fixed / broke vs fallback |
+|---|---|---|---|---|---|---|
+| **v0 (frozen)** | `2026-12-08-dev.jsonl` | **20/20** | 20/20 | 18/20 | 78.3% / 95.7% | 0 / 0 |
+| v1 | `2026-12-08-dev-run2.jsonl` | 17/20 | 17/20 | 19/20 | 100% / 100% | 0 / 0 |
+| v2 | `2026-12-08-dev-run3.jsonl` | 19/20 | 20/20 | 18/20 | 78.3% / 95.7% | 0 / 1 |
+
+`2026-12-08-dev-sequential.jsonl` is v0 in sequential mode: identical replies, same accuracy.
+
+- **v1** moved the format rule from the system message to the end of the user message, asked the model to "show
+  each calculation", and told debaters "Do not change your answer unless you find a concrete error in your own
+  steps." Format following became perfect, but Llama's round-0 accuracy fell.
+- **v2** kept v0's solve prompt (round 0 was then identical to v0 on all 20 questions) and changed only debate:
+  "First, solve the problem again yourself from the start, step by step, showing every calculation ... A reply
+  with only a final answer is not enough," with the format rule last. On gsm-train-1828 Llama dropped its correct
+  answer and both models agreed on a wrong one.
+- In every version Qwen sometimes answered a debate round with only `Final answer: X` (8-9 tokens) and switched
+  to the other model's answer; no prompt wording stopped this.
+- **Rule fixed before the v2 run:** freeze the version with the highest dev system accuracy, with format
+  following breaking a tie. That is v0. None of these differences is statistically significant at n = 20.
+- Missing `Final answer:` lines are handled by the last-number fallback in `orchestrator/extract.py`; all six v0
+  cases were checked by hand and extracted the intended number.
